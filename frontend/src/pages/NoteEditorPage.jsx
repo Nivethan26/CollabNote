@@ -159,7 +159,9 @@ export default function NoteEditorPage() {
     } catch (err) {
       console.error('Failed to remove collaborator:', err);
     }
-  }; = async () => {
+  };
+
+  const handleShowActivity = async () => {
     setShowActivity(true);
     try {
       const logs = await noteService.getActivityLogs(id);
@@ -168,6 +170,8 @@ export default function NoteEditorPage() {
       console.error('Failed to load activity logs:', err);
     }
   };
+
+  if (loading) {
     return (
       <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950">
         <Sidebar />

@@ -54,7 +54,14 @@ export default function NoteCard({ note, onUpdate, onDelete }) {
     setMenuOpen(false);
   });
 
-  const stripHtml = (html) => html?.replace(/<[^>]*>/g, '') || '';
+  const stripHtml = (html) => {
+    if (!html) return '';
+    try {
+      return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
+    } catch {
+      return html.replace(/<[^>]*>/g, '');
+    }
+  };
   const preview = stripHtml(note.content).slice(0, 120);
 
   const formattedDate = new Date(note.updatedAt).toLocaleDateString('en-US', {

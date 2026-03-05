@@ -54,7 +54,14 @@ export default function DashboardPage() {
   const greeting =
     hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-  const stripHtml = (html) => html?.replace(/<[^>]*>/g, '') || '';
+  const stripHtml = (html) => {
+    if (!html) return '';
+    try {
+      return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
+    } catch {
+      return html.replace(/<[^>]*>/g, '');
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950">

@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Quill editor dark mode overrides */
+.dark .ql-toolbar {
+  background-color: #1e1b4b;
+  border-color: #3730a3 !important;
+}
+
+.dark .ql-container {
+  background-color: #0f0a2e;
+  border-color: #3730a3 !important;
+  color: #e0e7ff;
+}
+
+.dark .ql-editor.ql-blank::before {
+  color: #6366f1;
+}
+
+.dark .ql-stroke {
+  stroke: #a5b4fc !important;
+}
+
+.dark .ql-fill {
+  fill: #a5b4fc !important;
+}
+
+.dark .ql-picker-label {
+  color: #a5b4fc !important;
+}
+
+.dark .ql-picker-options {
+  background-color: #1e1b4b !important;
+  border-color: #3730a3 !important;
+}
+
+.ql-editor {
+  min-height: 300px;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #6366f1;
+  border-radius: 9999px;
+}

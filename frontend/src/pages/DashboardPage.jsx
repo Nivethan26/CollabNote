@@ -59,7 +59,7 @@ export default function DashboardPage() {
     try {
       return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
     } catch {
-      return html.replace(/<[^>]*>/g, '');
+      return '';
     }
   };
 

@@ -59,9 +59,10 @@ export default function NoteCard({ note, onUpdate, onDelete }) {
     try {
       return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
     } catch {
-      return html.replace(/<[^>]*>/g, '');
+      return '';
     }
   };
+
   const preview = stripHtml(note.content).slice(0, 120);
 
   const formattedDate = new Date(note.updatedAt).toLocaleDateString('en-US', {

@@ -260,12 +260,15 @@ const removeCollaborator = async (req, res) => {
 const getStats = async (req, res) => {
   try {
     const userId = req.user._id;
+    const accessQuery = { $or: [{ owner: userId }, { 'collaborators.user': userId }] };
+
     const [total, pinned, archived, favorites] = await Promise.all([
-      Note.countDocuments({ $or: [{ owner: userId }, { 'collaborators.user': userId }], isArchived: false }),
-      Note.countDocuments({ $or: [{ owner: userId }, { 'collaborators.user': userId }], isPinned: true, isArchived: false }),
-      Note.countDocuments({ $or: [{ owner: userId }, { 'collaborators.user': userId }], isArchived: true }),
-      Note.countDocuments({ $or: [{ owner: userId }, { 'collaborators.user': userId }], isFavorite: true, isArchived: false }),
+      Note.countDocuments(accessQuery),
+      Note.countDocuments({ ...accessQuery, isPinned: true, isArchived: false }),
+      Note.countDocuments({ ...accessQuery, isArchived: true }),
+      Note.countDocuments({ ...accessQuery, isFavorite: true, isArchived: false }),
     ]);
+
     res.json({ total, pinned, archived, favorites });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });

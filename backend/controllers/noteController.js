@@ -11,8 +11,17 @@ const logActivity = async (noteId, actorId, action, meta = {}) => {
 };
 
 const canAccess = (note, userId, requireEditor = false) => {
-  if (note.owner.toString() === userId.toString()) return true;
-  const collab = note.collaborators.find((c) => c.user.toString() === userId.toString());
+  const uid = userId?.toString();
+
+  // owner can be ObjectId OR populated object
+  const ownerId = (note.owner?._id || note.owner)?.toString();
+  if (ownerId === uid) return true;
+
+  const collab = (note.collaborators || []).find((c) => {
+    const collabUserId = (c.user?._id || c.user)?.toString();
+    return collabUserId === uid;
+  });
+
   if (!collab) return false;
   if (requireEditor) return collab.role === 'editor';
   return true;

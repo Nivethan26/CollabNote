@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   HiOutlineStar,
@@ -19,40 +19,66 @@ const TAG_COLORS = [
   'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
 ];
 
-export default function NoteCard({ note, onUpdate, onDelete }) {
+export default function NoteCard({ note, onUpdate, onDelete,onRefresh, onToast }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [pinLoading, setPinLoading] = useState(false);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const menuRef = useRef(null);
 
-  const handle = (fn) => async (e) => {
+  const handleToggleFavorite = async (e) => {
     e.stopPropagation();
-    if (loading) return;
-    setLoading(true);
-    try { await fn(); } finally { setLoading(false); }
+    if (favoriteLoading) return;
+
+    setFavoriteLoading(true);
+    try {
+      const res = await noteService.toggleFavorite(note._id);
+      onUpdate({ ...note, isFavorite: res.isFavorite });
+      onToast?.(res.isFavorite ? 'Added to favorites' : 'Removed from favorites');
+      await onRefresh?.();
+    } finally {
+      setFavoriteLoading(false);
+    }
   };
 
-  const handleToggleFavorite = handle(async () => {
-    const res = await noteService.toggleFavorite(note._id);
-    onUpdate({ ...note, isFavorite: res.isFavorite });
-  });
+  const handleTogglePin = async (e) => {
+    e.stopPropagation();
+    if (pinLoading) return;
 
-  const handleTogglePin = handle(async () => {
-    const res = await noteService.togglePin(note._id);
-    onUpdate({ ...note, isPinned: res.isPinned });
-  });
+    setPinLoading(true);
+    try {
+      const res = await noteService.togglePin(note._id);
+      onUpdate({ ...note, isPinned: res.isPinned });
+      onToast?.(res.isPinned ? 'Note pinned' : 'Note unpinned');
+      setMenuOpen(false);
+      await onRefresh?.();
+    } finally {
+      setPinLoading(false);
+    }
+  };
 
-  const handleArchive = handle(async () => {
-    const res = await noteService.toggleArchive(note._id);
-    onUpdate({ ...note, isArchived: res.isArchived });
+  const handleArchive = async (e) => {
+    e.stopPropagation();
+    if (archiveLoading) return;
+
+    setArchiveLoading(true);
+    try {
+      const res = await noteService.toggleArchive(note._id);
+      onUpdate({ ...note, isArchived: res.isArchived });
+      onToast?.(res.isArchived ? 'Note archived' : 'Note restored');
+      setMenuOpen(false);
+      await onRefresh?.();
+    } finally {
+      setArchiveLoading(false);
+    }
+  };
+
+  const handleDelete = (e) => {
+    e.stopPropagation();
     setMenuOpen(false);
-  });
-
-  const handleDelete = handle(async () => {
-    if (!window.confirm('Delete this note?')) return;
-    await noteService.deleteNote(note._id);
-    onDelete(note._id);
-    setMenuOpen(false);
-  });
+    onDelete();
+  };
 
   const stripHtml = (html) => {
     if (!html) return '';
@@ -70,6 +96,21 @@ export default function NoteCard({ note, onUpdate, onDelete }) {
     day: 'numeric',
     year: 'numeric',
   });
+
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   return (
     <div
@@ -91,11 +132,12 @@ export default function NoteCard({ note, onUpdate, onDelete }) {
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
             onClick={handleToggleFavorite}
+            disabled={favoriteLoading}
             className={`p-1 rounded-lg transition-colors ${
               note.isFavorite
                 ? 'text-amber-500'
                 : 'text-slate-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 hover:text-amber-500'
-            }`}
+            } ${favoriteLoading ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}`}
           >
             {note.isFavorite ? (
               <HiStar className="w-4 h-4" />
@@ -104,7 +146,7 @@ export default function NoteCard({ note, onUpdate, onDelete }) {
             )}
           </button>
 
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <button
               onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
               className="p-1 rounded-lg text-slate-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 hover:text-slate-600 dark:hover:text-slate-300 transition-all"
@@ -125,14 +167,20 @@ export default function NoteCard({ note, onUpdate, onDelete }) {
                 </button>
                 <button
                   onClick={handleTogglePin}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600"
+                  disabled={pinLoading}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600 ${
+                    pinLoading ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''
+                  }`}
                 >
                   <HiOutlineMapPin className="w-4 h-4" />
                   {note.isPinned ? 'Unpin' : 'Pin'}
                 </button>
                 <button
                   onClick={handleArchive}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600"
+                  disabled={archiveLoading}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600 ${
+                    archiveLoading ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''
+                  }`}
                 >
                   <HiOutlineArchiveBox className="w-4 h-4" />
                   {note.isArchived ? 'Unarchive' : 'Archive'}

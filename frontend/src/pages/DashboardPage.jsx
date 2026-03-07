@@ -32,6 +32,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({ total: 0, pinned: 0, archived: 0, favorites: 0 });
   const [recentNotes, setRecentNotes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -42,8 +43,9 @@ export default function DashboardPage() {
         ]);
         setStats(statsData);
         setRecentNotes(notesData.notes);
+        setError('');
       } catch (err) {
-        console.error('Failed to load dashboard data:', err);
+        setError('Failed to load dashboard data. Please try again.');
       }
       setLoading(false);
     };
@@ -86,6 +88,11 @@ export default function DashboardPage() {
         </div>
 
         {/* Recent Notes */}
+        {error && (
+          <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm">
+            {error}
+          </div>
+        )}
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
             <div className="flex items-center gap-2">
